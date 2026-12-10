@@ -1,0 +1,29 @@
+{
+  "name": "kids-scroll-mcp",
+  "version": "1.1.0",
+  "private": false,
+  "description": "Public Remote MCP Server, MCP Apps UI Widget, and Filtered REST API for Kids Scroll (https://www.offlinekidsgames.com).",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://www.offlinekidsgames.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thekosmix/kids-scroll-mcp.git"
+  },
+  "mcpName": "com.offlinekidsgames/kids-scroll",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "test": "node tests/mcp-server.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-apps",
+    "kids-scroll",
+    "toddlers",
+    "education",
+    "stories",
+    "cloudflare-workers"
+  ]
+}

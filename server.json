@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.offlinekidsgames/kids-scroll",
+  "title": "Kids Scroll — Toddler Games, Stories & Wonders",
+  "description": "Ad-free educational games, read-aloud stories, and science wonder facts for toddlers (ages 1-5).",
+  "version": "1.1.0",
+  "websiteUrl": "https://www.offlinekidsgames.com",
+  "repository": {
+    "url": "https://github.com/thekosmix/kids-scroll-mcp",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.offlinekidsgames.com/mcp"
+    }
+  ]
+}
