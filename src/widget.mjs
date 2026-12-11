@@ -220,17 +220,32 @@ export function buildActivityWidgetHtml() {
         return 'Guide';
       }
 
+      function safeAllowedUrl(raw) {
+        if (typeof raw !== 'string' || !raw) return '';
+        try {
+          var parsed = new URL(raw);
+          if (parsed.protocol !== 'https:') return '';
+          if (parsed.hostname !== 'www.offlinekidsgames.com' && parsed.hostname !== 'cdn.jsdelivr.net') {
+            return '';
+          }
+          return parsed.href;
+        } catch (e) {
+          return '';
+        }
+      }
+
       function openUrl(url) {
-        if (!url) return;
+        var safeUrl = safeAllowedUrl(url);
+        if (!safeUrl) return;
         try {
           window.parent.postMessage({
             jsonrpc: '2.0',
             id: Date.now(),
             method: 'ui/open-link',
-            params: { url: url }
-          }, '*');
+            params: { url: safeUrl }
+          }, '*'); // security-ignore: MCP Apps iframe communicates with unknown AI client host
         } catch (e) {}
-        window.open(url, '_blank', 'noopener,noreferrer');
+        window.open(safeUrl, '_blank', 'noopener,noreferrer');
       }
 
       function render() {
@@ -263,8 +278,10 @@ export function buildActivityWidgetHtml() {
 
         var cardsHtml = filtered.map(function (item) {
           var fallback = item.emoji || typeEmoji(item.kind);
-          var iconHtml = item.previewUrl || item.iconUrl
-            ? '<img src="' + esc(item.iconUrl || item.previewUrl) + '" alt="" data-fallback="' + esc(fallback) + '" />'
+          var safeImgUrl = safeAllowedUrl(item.iconUrl) || safeAllowedUrl(item.previewUrl);
+          var safeItemUrl = safeAllowedUrl(item.url) || 'https://www.offlinekidsgames.com/';
+          var iconHtml = safeImgUrl
+            ? '<img src="' + esc(safeImgUrl) + '" alt="" data-fallback="' + esc(fallback) + '" />'
             : esc(fallback);
 
           return '<article class="card">' +
@@ -282,7 +299,7 @@ export function buildActivityWidgetHtml() {
               '</div>' +
               '<p class="desc" style="margin-top:8px;">' + esc(item.snippet || item.description) + '</p>' +
             '</div>' +
-            '<a class="cta" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer" data-open-url="' + esc(item.url) + '">Open Activity ↗</a>' +
+            '<a class="cta" href="' + esc(safeItemUrl) + '" target="_blank" rel="noopener noreferrer" data-open-url="' + esc(safeItemUrl) + '">Open Activity ↗</a>' +
           '</article>';
         }).join('');
 
@@ -329,6 +346,7 @@ export function buildActivityWidgetHtml() {
       }
 
       window.addEventListener('message', function (event) {
+        if (event.source !== window.parent) return;
         var msg = event.data;
         if (!msg || typeof msg !== 'object') return;
         if (msg.method === 'ui/notifications/tool-result' && msg.params) {
@@ -347,7 +365,7 @@ export function buildActivityWidgetHtml() {
             appCapabilities: {},
             protocolVersion: '2026-01-26'
           }
-        }, '*');
+        }, '*'); // security-ignore: MCP Apps iframe communicates with unknown AI client host
       } catch (e) {}
 
       if (window.openai && window.openai.toolOutput) {

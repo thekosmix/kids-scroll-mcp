@@ -214,3 +214,48 @@ test('MCP error handling for malformed JSON and unknown tools', async () => {
   assert.equal(unknownTool.status, 200);
   assert.equal(unknownTool.json.error.code, -32602);
 });
+
+test('MCP security hardening: body cap, batch limit, session ID validation, and security headers', async () => {
+  // 1. Oversized POST body (> 32KB) returns 413
+  const bigBody = JSON.stringify({
+    jsonrpc: '2.0',
+    id: 40,
+    method: 'tools/call',
+    params: { name: 'search_kids_games', arguments: { query: 'a'.repeat(35000) } }
+  });
+  const bigRes = await callWorker('/mcp', { method: 'POST', body: bigBody });
+  assert.equal(bigRes.status, 413);
+  assert.equal(bigRes.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(bigRes.headers.get('Referrer-Policy'), 'no-referrer');
+  assert.equal(bigRes.headers.get('Cache-Control'), 'no-store');
+
+  // 2. Oversized batch (> 20) and empty batch return 400
+  const hugeBatch = Array.from({ length: 21 }, (_, i) => ({
+    jsonrpc: '2.0',
+    id: i + 1,
+    method: 'ping'
+  }));
+  const batchRes = await callWorker('/mcp', { method: 'POST', body: hugeBatch });
+  assert.equal(batchRes.status, 400);
+
+  const emptyBatchRes = await callWorker('/mcp', { method: 'POST', body: [] });
+  assert.equal(emptyBatchRes.status, 400);
+
+  // 3. Invalid Mcp-Session-Id is NOT echoed back
+  const badSessionRes = await callWorker('/mcp', {
+    method: 'POST',
+    headers: { 'Mcp-Session-Id': 'bad<script>header' },
+    body: { jsonrpc: '2.0', id: 41, method: 'ping' }
+  });
+  assert.equal(badSessionRes.status, 200);
+  assert.equal(badSessionRes.headers.get('Mcp-Session-Id'), null);
+
+  // 4. Widget enforces parent source check and safeAllowedUrl allowlist
+  const readRes = await callWorker('/mcp', {
+    method: 'POST',
+    body: { jsonrpc: '2.0', id: 42, method: 'resources/read', params: { uri: WIDGET_URI } }
+  });
+  const html = readRes.json.result.contents[0].text;
+  assert.ok(html.includes('event.source !== window.parent'));
+  assert.ok(html.includes('function safeAllowedUrl('));
+});

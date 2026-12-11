@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -e
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+echo "🔒 [pre-commit] Running kids-scroll-mcp security & privacy checks..."
+node "$REPO_DIR/scripts/check-security-leaks.mjs" --staged
+
+if command -v gitleaks >/dev/null 2>&1; then
+  echo "🔎 [pre-commit] Running gitleaks on staged changes..."
+  gitleaks protect --staged --redact --config "$REPO_DIR/.gitleaks.toml"
+fi
+
+echo "✅ [pre-commit] kids-scroll-mcp checks passed."

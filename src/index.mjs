@@ -15,12 +15,28 @@ import {
 } from './search.mjs';
 import { handleJsonRpcMessage, MCP_TOOLS } from './mcp.mjs';
 
+const MAX_BODY_BYTES = 32 * 1024;
+const MAX_BATCH_SIZE = 20;
+const SESSION_ID_REGEX = /^[a-zA-Z0-9_-]{8,128}$/;
+
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer'
+};
+
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Accept, Mcp-Session-Id, MCP-Protocol-Version',
-  'Access-Control-Expose-Headers': 'Mcp-Session-Id'
+  'Access-Control-Expose-Headers': 'Mcp-Session-Id',
+  ...SECURITY_HEADERS
 };
+
+function sanitizeSessionId(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  return SESSION_ID_REGEX.test(trimmed) ? trimmed : null;
+}
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data, null, 2), {
@@ -42,20 +58,62 @@ function paramsFromUrl(url) {
 }
 
 async function handleMcpPost(request) {
-  let payload;
-  try {
-    payload = await request.json();
-  } catch {
+  const mcpBaseHeaders = { 'Cache-Control': 'no-store' };
+
+  const contentLength = Number.parseInt(request.headers.get('Content-Length') || '', 10);
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
     return jsonResponse(
-      { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: invalid JSON' } },
-      400
+      { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Payload Too Large' } },
+      413,
+      mcpBaseHeaders
     );
   }
 
-  const incomingSessionId = request.headers.get('Mcp-Session-Id');
-  const sessionHeaders = {};
+  let rawText;
+  try {
+    rawText = await request.text();
+  } catch {
+    return jsonResponse(
+      { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: unreadable body' } },
+      400,
+      mcpBaseHeaders
+    );
+  }
+
+  if (new TextEncoder().encode(rawText).byteLength > MAX_BODY_BYTES) {
+    return jsonResponse(
+      { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Payload Too Large' } },
+      413,
+      mcpBaseHeaders
+    );
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(rawText);
+  } catch {
+    return jsonResponse(
+      { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: invalid JSON' } },
+      400,
+      mcpBaseHeaders
+    );
+  }
+
+  const incomingSessionId = sanitizeSessionId(request.headers.get('Mcp-Session-Id'));
+  const sessionHeaders = { ...mcpBaseHeaders };
 
   if (Array.isArray(payload)) {
+    if (payload.length === 0 || payload.length > MAX_BATCH_SIZE) {
+      return jsonResponse(
+        {
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: -32600, message: `Invalid Request: batch size must be between 1 and ${MAX_BATCH_SIZE}` }
+        },
+        400,
+        mcpBaseHeaders
+      );
+    }
     const responses = [];
     for (const item of payload) {
       if (item?.method === 'initialize' && !incomingSessionId) {
