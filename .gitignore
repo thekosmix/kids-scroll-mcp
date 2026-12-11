@@ -1,5 +1,36 @@
+# Dependencies & Cloudflare Wrangler
 node_modules/
 .wrangler/
+dist/
+coverage/
+
+# Environment variables & Cloudflare Worker secrets
 .dev.vars
-.DS_Store
+.dev.vars.*
+.env
+.env.*
+!.env.example
+
+# Keys, certificates, credentials & auth caches
+credentials/
+.auth/
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.apk
+*.aab
+.mcpregistry*
+
+# Logs, OS & editor files
 *.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
