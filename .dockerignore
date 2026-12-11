@@ -1,0 +1,12 @@
+node_modules
+.git
+.githooks
+.github
+.wrangler
+docs
+tests
+*.log
+.env*
+.dev.vars*
+credentials
+.auth

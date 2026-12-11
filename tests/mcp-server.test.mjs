@@ -7,6 +7,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleRequest } from '../src/index.mjs';
+import { createNodeServer } from '../src/node-server.mjs';
+import { processStdioLine } from '../src/stdio.mjs';
 import { WIDGET_URI, WIDGET_MIME_TYPE } from '../src/widget.mjs';
 
 async function callWorker(path, { method = 'GET', body = null, headers = {} } = {}) {
@@ -258,4 +260,42 @@ test('MCP security hardening: body cap, batch limit, session ID validation, and 
   const html = readRes.json.result.contents[0].text;
   assert.ok(html.includes('event.source !== window.parent'));
   assert.ok(html.includes('function safeAllowedUrl('));
+});
+
+test('Standalone Node HTTP server serves /health and POST /mcp on Docker port', async () => {
+  const server = createNodeServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const addr = server.address();
+    const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+    const healthRes = await fetch(`${baseUrl}/health`);
+    assert.equal(healthRes.status, 200);
+    const healthJson = await healthRes.json();
+    assert.equal(healthJson.status, 'ok');
+
+    const mcpRes = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 50, method: 'tools/list' })
+    });
+    assert.equal(mcpRes.status, 200);
+    const mcpJson = await mcpRes.json();
+    assert.equal(mcpJson.result.tools.length, 5);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('Stdio transport handles initialize, notifications, and tools/list', () => {
+  const initOut = JSON.parse(
+    processStdioLine(JSON.stringify({ jsonrpc: '2.0', id: 60, method: 'initialize', params: { protocolVersion: '2025-03-26' } }))
+  );
+  assert.equal(initOut.result.serverInfo.name, 'kids-scroll');
+
+  const notifOut = processStdioLine(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }));
+  assert.equal(notifOut, null);
+
+  const toolsOut = JSON.parse(processStdioLine(JSON.stringify({ jsonrpc: '2.0', id: 61, method: 'tools/list' })));
+  assert.equal(toolsOut.result.tools.length, 5);
 });

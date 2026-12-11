@@ -11,7 +11,13 @@
     "url": "https://github.com/thekosmix/kids-scroll-mcp.git"
   },
   "mcpName": "com.offlinekidsgames/kids-scroll",
+  "bin": {
+    "kids-scroll-mcp": "./src/stdio.mjs",
+    "kids-scroll-mcp-http": "./src/node-server.mjs"
+  },
   "scripts": {
+    "start": "node src/node-server.mjs",
+    "start:stdio": "node src/stdio.mjs",
     "dev": "npx wrangler dev",
     "deploy": "npx wrangler deploy",
     "test": "node tests/mcp-server.test.mjs"
