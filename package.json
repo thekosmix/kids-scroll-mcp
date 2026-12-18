@@ -20,6 +20,7 @@
     "start:stdio": "node src/stdio.mjs",
     "dev": "npx wrangler dev",
     "deploy": "npx wrangler deploy",
+    "sync:catalog": "node scripts/sync-catalog.mjs",
     "test": "node tests/mcp-server.test.mjs"
   },
   "keywords": [

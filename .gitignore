@@ -12,6 +12,7 @@ coverage/
 !.env.example
 
 # Keys, certificates, credentials & auth caches
+config.local.json
 credentials/
 .auth/
 *.pem
@@ -20,6 +21,8 @@ credentials/
 *.pfx
 *.keystore
 *.jks
+*service-account*.json
+*client_secret*.json
 *.apk
 *.aab
 .mcpregistry*
