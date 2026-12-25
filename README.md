@@ -1,6 +1,6 @@
 # Kids Scroll MCP Server
 
-Public, read-only **Model Context Protocol (MCP)** server (with **MCP Apps** interactive card carousel UI) and filtered REST API for [Kids Scroll](https://www.offlinekidsgames.com) — helping parents, caregivers, and early childhood educators discover safe, 100% ad-free, offline-ready activities for toddlers and preschoolers (ages 1–5).
+Public, read-only **Model Context Protocol (MCP)** server (with **MCP Apps** interactive card carousel UI) and filtered REST API for [Kids Scroll](https://www.offlinekidsgames.com) - helping parents, caregivers, and early childhood educators discover safe, 100% ad-free, offline-ready activities for toddlers and preschoolers (ages 1-5).
 
 - **Remote MCP Endpoint (Streamable HTTP):** `https://mcp.offlinekidsgames.com/mcp`
 - **Authentication:** None required (public read-only catalogs, zero PII)
@@ -15,7 +15,7 @@ All 5 tools declare `readOnlyHint: true` and bind to the interactive MCP Apps UI
 
 | Tool | Title | Description |
 | :--- | :--- | :--- |
-| `search_kids_games` | Search Educational Games | Filter 54 ad-free mini-games by age (`1+`–`5+`), developmental skill category, or topic keyword. |
+| `search_kids_games` | Search Educational Games | Filter 59 ad-free mini-games by age (`1+`-`5+`), developmental skill category, or topic keyword. |
 | `search_kids_stories` | Search Read-Aloud Stories | Filter 60 read-aloud routine, habit, bedtime, and animal stories with opening snippets. |
 | `search_wonder_facts` | Explore Kids Wonder Facts | Search 76 preschool science wonder topics (3,800+ spoken facts) answering everyday "Why?" questions. |
 | `search_parenting_guides` | Search Parenting Guides | Search 63 parenting articles on screen-time safety, travel, bedtime, and speech growth. |
@@ -69,6 +69,10 @@ npm run dev
 
 # Deploy to Cloudflare Workers
 npm run deploy
+
+# Validate and publish server.json to Official MCP Registry
+npm run publish:registry:dry-run
+npm run publish:registry
 ```
 
 ## License

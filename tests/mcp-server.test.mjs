@@ -10,6 +10,7 @@ import { handleRequest } from '../src/index.mjs';
 import { createNodeServer } from '../src/node-server.mjs';
 import { processStdioLine } from '../src/stdio.mjs';
 import { WIDGET_URI, WIDGET_MIME_TYPE } from '../src/widget.mjs';
+import { CATALOG_META, GAMES, STORIES, QUESTIONS, BLOGS } from '../src/catalog-data.mjs';
 
 async function callWorker(path, { method = 'GET', body = null, headers = {} } = {}) {
   const url = `https://mcp.offlinekidsgames.com${path}`;
@@ -39,10 +40,15 @@ test('GET /health and /.well-known/mcp.json return discovery metadata', async ()
   const health = await callWorker('/health');
   assert.equal(health.status, 200);
   assert.equal(health.json.status, 'ok');
-  assert.equal(health.json.catalogs.gamesTotal, 54);
-  assert.equal(health.json.catalogs.storiesTotal, 60);
-  assert.equal(health.json.catalogs.questionsTotal, 76);
-  assert.equal(health.json.catalogs.blogsTotal, 63);
+  assert.equal(health.json.catalogs.gamesTotal, CATALOG_META.gamesTotal);
+  assert.equal(health.json.catalogs.storiesTotal, CATALOG_META.storiesTotal);
+  assert.equal(health.json.catalogs.questionsTotal, CATALOG_META.questionsTotal);
+  assert.equal(health.json.catalogs.blogsTotal, CATALOG_META.blogsTotal);
+  assert.equal(CATALOG_META.gamesTotal, GAMES.length);
+  assert.equal(CATALOG_META.storiesTotal, STORIES.length);
+  assert.equal(CATALOG_META.questionsTotal, QUESTIONS.length);
+  assert.equal(CATALOG_META.blogsTotal, BLOGS.length);
+  assert.ok(GAMES.length >= 59);
 
   const wellKnown = await callWorker('/.well-known/mcp.json');
   assert.equal(wellKnown.status, 200);

@@ -361,7 +361,7 @@ export function buildActivityWidgetHtml() {
           id: 1,
           method: 'ui/initialize',
           params: {
-            appInfo: { name: 'kids-scroll-cards', version: '1.1.0' },
+            appInfo: { name: 'kids-scroll-cards', version: '1.2.0' },
             appCapabilities: {},
             protocolVersion: '2026-01-26'
           }

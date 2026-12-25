@@ -470,8 +470,8 @@ export function handleJsonRpcMessage(msg) {
         },
         serverInfo: {
           name: 'kids-scroll',
-          title: 'Kids Scroll — Toddler Games, Stories & Wonders',
-          version: '1.1.0',
+          title: 'Kids Scroll - Toddler Games, Stories & Wonders',
+          version: '1.2.0',
           websiteUrl: 'https://www.offlinekidsgames.com'
         },
         instructions:
