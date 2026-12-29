@@ -75,5 +75,8 @@ npm run publish:registry:dry-run
 npm run publish:registry
 ```
 
+## Featured at
+[![Kids Scroll - Toddler Games, Stories & Wonders MCP server](https://mcprush.com/badge/kids-scroll-toddler-games-stories-wonders-mcp/card.svg)](https://mcprush.com/to/kids-scroll-toddler-games-stories-wonders-mcp?ref=badge)
+
 ## License
 [MIT](LICENSE)
