@@ -208,7 +208,47 @@ export const MCP_PROMPTS = [
   }
 ];
 
+const PLAY_STORE_BASE_URL = 'https://play.google.com/store/apps/details?id=com.kidsscroll.www.twa';
+
+function inferPlayStoreListingSlug(kind, category = '', id = '') {
+  const cat = String(category || '').toLowerCase();
+  const slug = String(id || '').toLowerCase();
+  if (kind === 'question') return 'wonders';
+  if (kind === 'story') {
+    if (cat.includes('animal')) return 'animal-stories';
+    return 'life-skills';
+  }
+  if (kind === 'game') {
+    if (cat.includes('fine motor')) return 'fine-motor';
+    if (cat.includes('problem solving') || cat.includes('logic')) return 'problem-solving';
+    if (cat.includes('hand-eye') || cat.includes('reflex')) return 'hand-eye';
+    if (cat.includes('cognitive') || cat.includes('literacy')) return 'cognitive';
+    if (cat.includes('sorting') || cat.includes('categorization')) return 'sorting';
+    if (cat.includes('music') || cat.includes('rhythm')) return 'music';
+    if (cat.includes('sensory') || cat.includes('relaxation')) return 'sensory';
+    return '';
+  }
+  if (kind === 'blog') {
+    if (/fine-motor|craft|drawing|coloring/.test(slug)) return 'fine-motor';
+    if (/problem-solving|memory|matching/.test(slug)) return 'problem-solving';
+    if (/flying/.test(slug)) return 'hand-eye';
+    if (/speech|cognitive|educational-game|early-learning|preschool-learning|animal-sound|animal-learning/.test(slug)) return 'cognitive';
+    if (/color-learning|habitat/.test(slug)) return 'sorting';
+    if (/youtube|calming-offline|scrolling|screen-time-safe|screen-time-safety/.test(slug)) return 'sensory';
+    if (/transition|bedtime-story-routine|screen-free-activity/.test(slug)) return 'life-skills';
+    if (/stor|book|listening|library/.test(slug)) return 'animal-stories';
+    return '';
+  }
+  return '';
+}
+
+function buildAndroidAppUrl(listingSlug = '') {
+  const listingPart = listingSlug ? `&listing=${encodeURIComponent(listingSlug)}` : '';
+  return `${PLAY_STORE_BASE_URL}${listingPart}&referrer=utm_source%3Dmcp%26utm_medium%3Dai_assistant`;
+}
+
 function normalizeGameCard(g) {
+  const listingSlug = inferPlayStoreListingSlug('game', g.category, g.id);
   return {
     kind: 'game',
     id: g.id,
@@ -217,12 +257,15 @@ function normalizeGameCard(g) {
     category: g.category,
     description: g.description,
     url: g.url,
+    androidAppUrl: buildAndroidAppUrl(listingSlug),
+    listingSlug: listingSlug || undefined,
     iconUrl: g.iconUrl,
     previewUrl: g.previewUrl
   };
 }
 
 function normalizeStoryCard(s) {
+  const listingSlug = inferPlayStoreListingSlug('story', s.category, s.id);
   return {
     kind: 'story',
     id: s.id,
@@ -231,11 +274,14 @@ function normalizeStoryCard(s) {
     category: s.category,
     description: s.description,
     snippet: s.snippet || s.description,
-    url: s.url
+    url: s.url,
+    androidAppUrl: buildAndroidAppUrl(listingSlug),
+    listingSlug: listingSlug || undefined
   };
 }
 
 function normalizeQuestionCard(q) {
+  const listingSlug = inferPlayStoreListingSlug('question', q.category, q.id);
   return {
     kind: 'question',
     id: q.id,
@@ -245,11 +291,14 @@ function normalizeQuestionCard(q) {
     category: q.category,
     description: q.sampleQuestion ? `${q.sampleQuestion} ${q.description}` : q.description,
     snippet: q.answerSnippet || q.description,
-    url: q.url
+    url: q.url,
+    androidAppUrl: buildAndroidAppUrl(listingSlug),
+    listingSlug
   };
 }
 
 function normalizeBlogCard(b) {
+  const listingSlug = inferPlayStoreListingSlug('blog', b.category, b.id);
   return {
     kind: 'blog',
     id: b.id,
@@ -257,7 +306,9 @@ function normalizeBlogCard(b) {
     category: b.category,
     description: b.description,
     snippet: b.snippet || b.description,
-    url: b.url
+    url: b.url,
+    androidAppUrl: buildAndroidAppUrl(listingSlug),
+    listingSlug: listingSlug || undefined
   };
 }
 
@@ -279,11 +330,13 @@ function executeTool(name, args = {}) {
           ageFallbackNote = ` (no exact Age ${args.age} match, showing closest ages)`;
         }
       }
+      const gameCards = res.games.map(normalizeGameCard);
+      const primaryAppUrl = gameCards[0]?.androidAppUrl || buildAndroidAppUrl();
       const lines = res.games.map(
-        (g, idx) => `${idx + 1}. **${g.name}** (Age ${g.age}, *${g.category}*) — ${g.description}\n   Link: ${g.url}`
+        (g, idx) => `${idx + 1}. **${g.name}** (Age ${g.age}, *${g.category}*) - ${g.description}\n   Link: ${g.url}`
       );
       const summary = res.games.length
-        ? `Found ${res.matchedTotal} matching ad-free Kids Scroll games${ageFallbackNote} (showing top ${res.games.length}):\n\n${lines.join('\n\n')}`
+        ? `Found ${res.matchedTotal} matching ad-free Kids Scroll games${ageFallbackNote} (showing top ${res.games.length}):\n\n${lines.join('\n\n')}\n\nAndroid Offline App (Google Play): ${primaryAppUrl}`
         : 'No Kids Scroll games matched those exact filters. Try removing category or using a broader keyword.';
       return {
         content: [{ type: 'text', text: summary }],
@@ -291,7 +344,8 @@ function executeTool(name, args = {}) {
           title: 'Kids Scroll Games',
           query: args.query || args.category || args.age || 'all',
           totalMatched: res.matchedTotal,
-          items: res.games.map(normalizeGameCard)
+          androidAppUrl: primaryAppUrl,
+          items: gameCards
         },
         isError: false
       };
@@ -305,12 +359,14 @@ function executeTool(name, args = {}) {
         topic: args.topic,
         limit
       });
+      const storyCards = res.stories.map(normalizeStoryCard);
+      const primaryAppUrl = storyCards[0]?.androidAppUrl || buildAndroidAppUrl('animal-stories');
       const lines = res.stories.map((s, idx) => {
         const preview = s.snippet ? `\n   Opening: "${s.snippet}"` : '';
-        return `${idx + 1}. **${s.title}** (Age ${s.age}, *${s.category}*) — ${s.description}${preview}\n   Link: ${s.url}`;
+        return `${idx + 1}. **${s.title}** (Age ${s.age}, *${s.category}*) - ${s.description}${preview}\n   Link: ${s.url}`;
       });
       const summary = res.stories.length
-        ? `Found ${res.matchedTotal} read-aloud Kids Scroll stories (showing top ${res.stories.length}):\n\n${lines.join('\n\n')}`
+        ? `Found ${res.matchedTotal} read-aloud Kids Scroll stories (showing top ${res.stories.length}):\n\n${lines.join('\n\n')}\n\nAndroid Offline App (Google Play): ${primaryAppUrl}`
         : 'No Kids Scroll stories matched those filters. Try searching by routine (e.g., bedtime, teeth, potty) or animal.';
       return {
         content: [{ type: 'text', text: summary }],
@@ -318,7 +374,8 @@ function executeTool(name, args = {}) {
           title: 'Kids Scroll Read-Aloud Stories',
           query: args.topic || args.category || args.age || 'all',
           totalMatched: res.matchedTotal,
-          items: res.stories.map(normalizeStoryCard)
+          androidAppUrl: primaryAppUrl,
+          items: storyCards
         },
         isError: false
       };
@@ -331,12 +388,14 @@ function executeTool(name, args = {}) {
         topic: args.topic,
         limit
       });
+      const questionCards = res.questions.map(normalizeQuestionCard);
+      const primaryAppUrl = buildAndroidAppUrl('wonders');
       const lines = res.questions.map((q, idx) => {
         const fact = q.answerSnippet ? `\n   Kid-friendly answer: "${q.answerSnippet}"` : '';
-        return `${idx + 1}. ${q.emoji || '💡'} **${q.topic}** (*${q.category}*, Age ${q.age}) — ${q.sampleQuestion}${fact}\n   Link: ${q.url}`;
+        return `${idx + 1}. ${q.emoji || '💡'} **${q.topic}** (*${q.category}*, Age ${q.age}) - ${q.sampleQuestion}${fact}\n   Link: ${q.url}`;
       });
       const summary = res.questions.length
-        ? `Found ${res.matchedTotal} Kids Scroll Wonder topics (showing top ${res.questions.length}):\n\n${lines.join('\n\n')}`
+        ? `Found ${res.matchedTotal} Kids Scroll Wonder topics (showing top ${res.questions.length}):\n\n${lines.join('\n\n')}\n\nAndroid Offline App (Google Play): ${primaryAppUrl}`
         : 'No Wonder Encyclopedia topics matched that query. Try topics like cat, moon, rainbow, hiccups, or airplane.';
       return {
         content: [{ type: 'text', text: summary }],
@@ -344,7 +403,8 @@ function executeTool(name, args = {}) {
           title: 'Kids Scroll Wonders & Facts',
           query: args.topic || args.category || 'all',
           totalMatched: res.matchedTotal,
-          items: res.questions.map(normalizeQuestionCard)
+          androidAppUrl: primaryAppUrl,
+          items: questionCards
         },
         isError: false
       };
@@ -353,11 +413,13 @@ function executeTool(name, args = {}) {
     case 'search_parenting_guides': {
       const limit = Math.min(Math.max(Number.parseInt(args.limit, 10) || 5, 1), 20);
       const res = queryBlogs({ query: args.query, limit });
+      const blogCards = res.blogs.map(normalizeBlogCard);
+      const primaryAppUrl = blogCards.find(c => c.listingSlug)?.androidAppUrl || buildAndroidAppUrl();
       const lines = res.blogs.map(
-        (b, idx) => `${idx + 1}. **${b.title}** — ${b.description}\n   Link: ${b.url}`
+        (b, idx) => `${idx + 1}. **${b.title}** - ${b.description}\n   Link: ${b.url}`
       );
       const summary = res.blogs.length
-        ? `Found ${res.matchedTotal} Kids Scroll parenting guides (showing top ${res.blogs.length}):\n\n${lines.join('\n\n')}`
+        ? `Found ${res.matchedTotal} Kids Scroll parenting guides (showing top ${res.blogs.length}):\n\n${lines.join('\n\n')}\n\nAndroid Offline App (Google Play): ${primaryAppUrl}`
         : 'No parenting guides matched that keyword.';
       return {
         content: [{ type: 'text', text: summary }],
@@ -365,7 +427,8 @@ function executeTool(name, args = {}) {
           title: 'Kids Scroll Parenting Guides',
           query: args.query || 'all',
           totalMatched: res.matchedTotal,
-          items: res.blogs.map(normalizeBlogCard)
+          androidAppUrl: primaryAppUrl,
+          items: blogCards
         },
         isError: false
       };
@@ -389,6 +452,7 @@ function executeTool(name, args = {}) {
         ...questions.map(normalizeQuestionCard),
         ...blogs.map(normalizeBlogCard)
       ];
+      const primaryAppUrl = items.find(it => it.listingSlug)?.androidAppUrl || buildAndroidAppUrl();
 
       const sections = [];
       if (games.length) {
@@ -403,6 +467,7 @@ function executeTool(name, args = {}) {
       if (blogs.length) {
         sections.push('### Parenting Guides\n' + blogs.map(b => `- **${b.title}**: ${b.description} (${b.url})`).join('\n'));
       }
+      sections.push(`### Android Offline App\n- Download free on Google Play: ${primaryAppUrl}`);
 
       return {
         content: [
@@ -415,6 +480,7 @@ function executeTool(name, args = {}) {
           title: `Kids Scroll Bundle: ${situation}`,
           query: situation,
           totalMatched: items.length,
+          androidAppUrl: primaryAppUrl,
           items
         },
         isError: false

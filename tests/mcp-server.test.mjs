@@ -172,9 +172,24 @@ test('MCP tools/call executes all 5 tools with text content and structuredConten
     assert.equal(res.status, 200);
     assert.equal(res.json.result.isError, false);
     assert.ok(res.json.result.content[0].text.includes('https://www.offlinekidsgames.com/'));
+    assert.ok(res.json.result.content[0].text.includes('https://play.google.com/store/apps/details?id=com.kidsscroll.www.twa'));
+    assert.ok(res.json.result.structuredContent.androidAppUrl.includes('play.google.com/store/apps/details'));
     assert.ok(Array.isArray(res.json.result.structuredContent.items));
     assert.ok(res.json.result.structuredContent.items.length >= 1);
   }
+
+  // Verify category-matched Play Store CSL slug routing on games, stories, and wonders
+  const pottyRes = await callWorker('/mcp', {
+    method: 'POST',
+    body: { jsonrpc: '2.0', id: 18, method: 'tools/call', params: { name: 'search_kids_stories', arguments: { topic: 'potty', limit: 1 } } }
+  });
+  assert.ok(pottyRes.json.result.structuredContent.androidAppUrl.includes('listing=life-skills'));
+
+  const rainbowRes = await callWorker('/mcp', {
+    method: 'POST',
+    body: { jsonrpc: '2.0', id: 19, method: 'tools/call', params: { name: 'search_wonder_facts', arguments: { topic: 'rainbow', limit: 1 } } }
+  });
+  assert.ok(rainbowRes.json.result.structuredContent.androidAppUrl.includes('listing=wonders'));
 });
 
 test('MCP resources/list and resources/read serve valid MCP Apps HTML widget', async () => {

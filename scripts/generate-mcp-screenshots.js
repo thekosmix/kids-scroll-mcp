@@ -180,7 +180,7 @@ async function run() {
     <div class="assistant-row">
       <div class="tool-badge">🔌 Kids Scroll MCP • <code>${escapeHtml(scenario.tool)}</code></div>
       <iframe id="widget" sandbox="allow-scripts"></iframe>
-      <div class="footer">All links open directly on <strong>https://www.offlinekidsgames.com</strong> — 100% ad-free, offline-ready PWA for ages 1–5.</div>
+      <div class="footer">All links open directly on <strong>https://www.offlinekidsgames.com</strong> - 100% ad-free, offline-ready PWA for ages 1–5.</div>
     </div>
   </div>
 </body>
