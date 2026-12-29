@@ -1,6 +1,6 @@
 {
   "name": "kids-scroll-mcp",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "private": false,
   "description": "Public Remote MCP Server, MCP Apps UI Widget, and Filtered REST API for Kids Scroll (https://www.offlinekidsgames.com).",
   "type": "module",
